@@ -52,12 +52,12 @@ services:
       data_net: { ipv4_address: 10.41.3.10 }
     restart: "no"   # failures stay failed until our recovery tooling acts (Module F)
 
-  api:
+  api: &api_service
     <<: *common
     build: { context: ., dockerfile: api/Dockerfile }
     hostname: api
     depends_on: [router, mongo]
-    environment:
+    environment: &api_environment
       ROUTE_VIA: 10.41.2.254
       MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@db.shop.local:27017/?authSource=admin
       MONGO_DB: shop
@@ -70,6 +70,25 @@ services:
     networks:
       service_net: { ipv4_address: 10.41.2.10 }
     restart: "no"
+
+  api_replica:
+    <<: *api_service
+    hostname: api-replica
+    environment:
+      <<: *api_environment
+      API_LOG_FILE: /logs/api-replica.log
+    networks:
+      service_net: { ipv4_address: 10.41.2.11 }
+
+  haproxy:
+    <<: *common
+    build: { context: ., dockerfile: haproxy/Dockerfile }
+    hostname: haproxy
+    depends_on: [router, api, api_replica]
+    environment:
+      ROUTE_VIA: 10.41.2.254
+    networks:
+      service_net: { ipv4_address: 10.41.2.20 }
 
   client:
     <<: *common

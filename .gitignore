@@ -1,0 +1,8 @@
+/.env
+/certs/*.key
+/logs/*.log
+/logs/*.csv
+/results/
+/evidence/pcap/*.pcap
+/evidence/validation-*.txt
+__pycache__/
